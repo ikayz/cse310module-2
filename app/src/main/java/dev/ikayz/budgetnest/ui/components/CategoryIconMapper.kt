@@ -16,6 +16,10 @@ import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.ui.graphics.vector.ImageVector
 
+/**
+ * Returns the Material 3 vector icon associated with a stable [categoryId], falling back to a
+ * generic category icon for any unrecognized or future custom category ID.
+ */
 fun categoryIconFor(categoryId: String): ImageVector = when (categoryId) {
     "income_salary" -> Icons.Rounded.Payments
     "income_freelance" -> Icons.Rounded.Laptop

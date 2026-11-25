@@ -34,6 +34,9 @@ class AppContainer(context: Context) {
         CurrencyFormatter(CurrencyConfig.ZMW)
     }
 
+    /**
+     * Creates a [ViewModelProvider.Factory] that constructs [DashboardViewModel] with shared dependencies.
+     */
     fun dashboardViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
         initializer {
             DashboardViewModel(
@@ -43,6 +46,9 @@ class AppContainer(context: Context) {
         }
     }
 
+    /**
+     * Creates a [ViewModelProvider.Factory] that constructs [TransactionsViewModel] with shared dependencies.
+     */
     fun transactionsViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
         initializer {
             TransactionsViewModel(
@@ -52,6 +58,10 @@ class AppContainer(context: Context) {
         }
     }
 
+    /**
+     * Creates a [ViewModelProvider.Factory] that constructs [TransactionEntryViewModel] for adding
+     * (`transactionId == null`) or editing (`transactionId != null`) a transaction.
+     */
     fun transactionEntryViewModelFactory(
         transactionId: Long?
     ): ViewModelProvider.Factory = viewModelFactory {

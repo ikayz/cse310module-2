@@ -56,6 +56,10 @@ import dev.ikayz.budgetnest.data.model.TransactionType
 import dev.ikayz.budgetnest.ui.components.categoryIconFor
 import dev.ikayz.budgetnest.ui.theme.BudgetNestTheme
 
+/**
+ * Stateful entry point for the Add/Edit Transaction destination that observes
+ * [TransactionEntryViewModel.uiState] and triggers back navigation once a save succeeds.
+ */
 @Composable
 fun TransactionEntryRoute(
     viewModel: TransactionEntryViewModel,
@@ -66,6 +70,7 @@ fun TransactionEntryRoute(
 
     LaunchedEffect(uiState.isSaved) {
         if (uiState.isSaved) {
+            viewModel.onSaveNavigationHandled()
             onNavigateBack()
         }
     }
@@ -84,6 +89,10 @@ fun TransactionEntryRoute(
     )
 }
 
+/**
+ * Stateless Add/Edit Transaction form UI with income/expense toggle, amount and title validation,
+ * category chips, Material 3 date picker dialog, optional note, and save button.
+ */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun TransactionEntryScreen(

@@ -17,6 +17,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
+/**
+ * Displays a centered Material 3 placeholder card with an [icon], [title], and [message] when a
+ * screen or filtered list has no items to show.
+ */
 @Composable
 fun EmptyStateCard(
     icon: ImageVector,

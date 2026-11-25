@@ -14,8 +14,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -37,6 +39,9 @@ private object Routes {
     const val ENTRY_EDIT = "entry/{transactionId}"
     const val TRANSACTION_ID_ARG = "transactionId"
 
+    /**
+     * Builds the concrete navigation route for editing the transaction with the given [id].
+     */
     fun editTransaction(id: Long): String = "entry/$id"
 }
 
@@ -49,6 +54,10 @@ private enum class TopLevelDestination(
     TRANSACTIONS(Routes.TRANSACTIONS, "History", Icons.AutoMirrored.Rounded.ReceiptLong)
 }
 
+/**
+ * Root Compose container that hosts the bottom [NavigationBar] and single-activity [NavHost]
+ * connecting Dashboard, Transaction History, and Add/Edit Transaction screens.
+ */
 @Composable
 fun BudgetNestApp(
     appContainer: AppContainer,
@@ -103,7 +112,9 @@ fun BudgetNestApp(
                 )
                 DashboardRoute(
                     viewModel = viewModel,
-                    onAddTransactionClick = { navController.navigate(Routes.ENTRY_ADD) },
+                    onAddTransactionClick = {
+                        navController.navigateSingleTopIfResumed(Routes.ENTRY_ADD)
+                    },
                     onViewAllTransactionsClick = {
                         navController.navigate(Routes.TRANSACTIONS) {
                             popUpTo(navController.graph.findStartDestination().id) {
@@ -114,7 +125,7 @@ fun BudgetNestApp(
                         }
                     },
                     onTransactionClick = { id ->
-                        navController.navigate(Routes.editTransaction(id))
+                        navController.navigateSingleTopIfResumed(Routes.editTransaction(id))
                     }
                 )
             }
@@ -125,9 +136,11 @@ fun BudgetNestApp(
                 )
                 TransactionsRoute(
                     viewModel = viewModel,
-                    onAddTransactionClick = { navController.navigate(Routes.ENTRY_ADD) },
+                    onAddTransactionClick = {
+                        navController.navigateSingleTopIfResumed(Routes.ENTRY_ADD)
+                    },
                     onTransactionClick = { id ->
-                        navController.navigate(Routes.editTransaction(id))
+                        navController.navigateSingleTopIfResumed(Routes.editTransaction(id))
                     }
                 )
             }
@@ -138,7 +151,7 @@ fun BudgetNestApp(
                 )
                 TransactionEntryRoute(
                     viewModel = viewModel,
-                    onNavigateBack = { navController.popBackStack() }
+                    onNavigateBack = { navController.popBackStackIfResumed() }
                 )
             }
 
@@ -156,9 +169,31 @@ fun BudgetNestApp(
                 )
                 TransactionEntryRoute(
                     viewModel = viewModel,
-                    onNavigateBack = { navController.popBackStack() }
+                    onNavigateBack = { navController.popBackStackIfResumed() }
                 )
             }
         }
+    }
+}
+
+/**
+ * Navigates to [route] with `launchSingleTop = true` only when the current destination is
+ * [Lifecycle.State.RESUMED], preventing duplicate screens from rapid taps.
+ */
+private fun NavHostController.navigateSingleTopIfResumed(route: String) {
+    if (currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) {
+        navigate(route) {
+            launchSingleTop = true
+        }
+    }
+}
+
+/**
+ * Pops the top back-stack entry only when the current destination is [Lifecycle.State.RESUMED],
+ * preventing accidental double pops from rapid back taps or save-completion races.
+ */
+private fun NavHostController.popBackStackIfResumed() {
+    if (currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) {
+        popBackStack()
     }
 }

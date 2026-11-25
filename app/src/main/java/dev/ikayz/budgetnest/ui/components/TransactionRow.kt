@@ -33,6 +33,10 @@ import dev.ikayz.budgetnest.ui.theme.ExpenseRedDark
 import dev.ikayz.budgetnest.ui.theme.IncomeGreen
 import dev.ikayz.budgetnest.ui.theme.IncomeGreenDark
 
+/**
+ * Renders a single transaction item card with its category badge, title, metadata, signed amount,
+ * tap-to-edit action, and an optional delete button.
+ */
 @Composable
 fun TransactionRow(
     item: TransactionItemUi,

@@ -134,4 +134,38 @@ class TransactionEntryViewModelTest {
         assertEquals("Pharmacy", updated.title)
         assertEquals(18_050L, updated.amountMinorUnits)
     }
+
+    @Test
+    fun onDateSelected_normalizesToUtcMidnightAndFormatsConsistently() {
+        val viewModel = TransactionEntryViewModel(
+            repository = repository,
+            currencyFormatter = currencyFormatter
+        )
+
+        val midDayUtc = java.time.Instant.parse("2026-11-22T18:15:00Z").toEpochMilli()
+        val expectedUtcMidnight = java.time.Instant.parse("2026-11-22T00:00:00Z").toEpochMilli()
+
+        viewModel.onDateSelected(midDayUtc)
+
+        assertEquals(expectedUtcMidnight, viewModel.uiState.value.timestampMillis)
+        assertEquals("Sun, 22 Nov 2026", viewModel.uiState.value.formattedDate)
+    }
+
+    @Test
+    fun onSaveNavigationHandled_resetsIsSavedSignal() = runTest {
+        val viewModel = TransactionEntryViewModel(
+            repository = repository,
+            currencyFormatter = currencyFormatter
+        )
+
+        viewModel.onTitleChange("Bus Ticket")
+        viewModel.onAmountChange("25.00")
+        viewModel.saveTransaction()
+
+        assertTrue(viewModel.uiState.value.isSaved)
+
+        viewModel.onSaveNavigationHandled()
+
+        assertFalse(viewModel.uiState.value.isSaved)
+    }
 }

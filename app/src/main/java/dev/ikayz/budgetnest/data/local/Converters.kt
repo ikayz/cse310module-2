@@ -8,9 +8,15 @@ import dev.ikayz.budgetnest.data.model.TransactionType
  */
 class Converters {
 
+    /**
+     * Serializes a [TransactionType] enum constant to its name for SQLite storage.
+     */
     @TypeConverter
     fun fromTransactionType(type: TransactionType): String = type.name
 
+    /**
+     * Deserializes a stored SQLite string back into its corresponding [TransactionType].
+     */
     @TypeConverter
     fun toTransactionType(value: String): TransactionType = TransactionType.valueOf(value)
 }

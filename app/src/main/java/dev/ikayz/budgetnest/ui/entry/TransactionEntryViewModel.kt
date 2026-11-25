@@ -22,8 +22,8 @@ data class TransactionEntryUiState(
     val type: TransactionType = TransactionType.EXPENSE,
     val selectedCategoryId: String = PredefinedCategories.forType(TransactionType.EXPENSE).first().id,
     val availableCategories: List<Category> = PredefinedCategories.forType(TransactionType.EXPENSE),
-    val timestampMillis: Long = System.currentTimeMillis(),
-    val formattedDate: String = DateFormatter.formatLongDate(System.currentTimeMillis()),
+    val timestampMillis: Long = DateFormatter.todayUtcMidnightMillis(),
+    val formattedDate: String = DateFormatter.formatLongDate(timestampMillis),
     val note: String = "",
     val titleError: String? = null,
     val amountError: String? = null,
@@ -36,14 +36,16 @@ class TransactionEntryViewModel(
     private val repository: TransactionRepository,
     private val currencyFormatter: CurrencyFormatter,
     private val transactionId: Long? = null,
-    initialTimestampMillis: Long = System.currentTimeMillis()
+    initialTimestampMillis: Long = DateFormatter.todayUtcMidnightMillis()
 ) : ViewModel() {
+
+    private val normalizedInitialTimestamp = DateFormatter.toUtcMidnightMillis(initialTimestampMillis)
 
     private val _uiState = MutableStateFlow(
         TransactionEntryUiState(
             isEditMode = transactionId != null,
-            timestampMillis = initialTimestampMillis,
-            formattedDate = DateFormatter.formatLongDate(initialTimestampMillis),
+            timestampMillis = normalizedInitialTimestamp,
+            formattedDate = DateFormatter.formatLongDate(normalizedInitialTimestamp),
             isLoading = transactionId != null
         )
     )
@@ -55,6 +57,9 @@ class TransactionEntryViewModel(
         }
     }
 
+    /**
+     * Loads an existing transaction by [id] from Room and populates the form state for editing.
+     */
     private fun loadExistingTransaction(id: Long) {
         viewModelScope.launch {
             val entity = repository.getTransactionById(id)
@@ -83,14 +88,24 @@ class TransactionEntryViewModel(
         }
     }
 
+    /**
+     * Updates the transaction title input and clears any previous title validation error.
+     */
     fun onTitleChange(newTitle: String) {
         _uiState.update { it.copy(title = newTitle, titleError = null) }
     }
 
+    /**
+     * Updates the raw amount input string and clears any previous amount validation error.
+     */
     fun onAmountChange(newAmount: String) {
         _uiState.update { it.copy(amountInput = newAmount, amountError = null) }
     }
 
+    /**
+     * Switches between [TransactionType.INCOME] and [TransactionType.EXPENSE], updating the
+     * selectable categories and resetting the chosen category to the new type's first option.
+     */
     fun onTypeChange(newType: TransactionType) {
         _uiState.update { current ->
             if (current.type == newType) {
@@ -106,23 +121,44 @@ class TransactionEntryViewModel(
         }
     }
 
+    /**
+     * Selects the category identified by [categoryId].
+     */
     fun onCategorySelected(categoryId: String) {
         _uiState.update { it.copy(selectedCategoryId = categoryId) }
     }
 
+    /**
+     * Normalizes the picked [timestampMillis] to UTC midnight and refreshes the formatted date label.
+     */
     fun onDateSelected(timestampMillis: Long) {
+        val normalizedMillis = DateFormatter.toUtcMidnightMillis(timestampMillis)
         _uiState.update {
             it.copy(
-                timestampMillis = timestampMillis,
-                formattedDate = DateFormatter.formatLongDate(timestampMillis)
+                timestampMillis = normalizedMillis,
+                formattedDate = DateFormatter.formatLongDate(normalizedMillis)
             )
         }
     }
 
+    /**
+     * Resets the one-shot `isSaved` flag after the UI has triggered back navigation.
+     */
+    fun onSaveNavigationHandled() {
+        _uiState.update { it.copy(isSaved = false) }
+    }
+
+    /**
+     * Updates the optional transaction note text.
+     */
     fun onNoteChange(newNote: String) {
         _uiState.update { it.copy(note = newNote) }
     }
 
+    /**
+     * Validates title and amount inputs, then inserts a new transaction or updates the existing
+     * transaction in Room and signals save completion via `isSaved = true`.
+     */
     fun saveTransaction() {
         val current = _uiState.value
         if (current.isSaving) return

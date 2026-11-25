@@ -193,6 +193,73 @@ class TransactionRepositoryTest {
         assertEquals(1, expenseMatches.size)
         assertEquals("Market Vegetables", expenseMatches.first().title)
     }
+
+    @Test
+    fun escapeLikeQuery_escapesPercentUnderscoreAndBackslash() {
+        assertEquals("100\\%", repository.escapeLikeQuery("100%"))
+        assertEquals("item\\_1", repository.escapeLikeQuery("item_1"))
+        assertEquals("a\\\\b\\%c\\_d", repository.escapeLikeQuery("a\\b%c_d"))
+    }
+
+    @Test
+    fun observeFilteredTransactions_matchesUserVisibleCategoryNameAndNotInternalIdPrefix() = runTest {
+        repository.addTransaction(
+            TransactionEntity(
+                title = "Shoprite",
+                amountMinorUnits = 20_000L,
+                type = TransactionType.EXPENSE,
+                categoryId = "expense_food",
+                timestampMillis = 1_000L
+            )
+        )
+        repository.addTransaction(
+            TransactionEntity(
+                title = "Payroll",
+                amountMinorUnits = 500_000L,
+                type = TransactionType.INCOME,
+                categoryId = "income_salary",
+                timestampMillis = 2_000L
+            )
+        )
+
+        // Searching by display category name ("Food") finds Shoprite
+        val foodMatches = repository.observeFilteredTransactions(searchQuery = "food").first()
+        assertEquals(1, foodMatches.size)
+        assertEquals("Shoprite", foodMatches.first().title)
+
+        // Searching internal ID prefix ("expense" or "_") does NOT leak unrelated rows
+        val prefixMatches = repository.observeFilteredTransactions(searchQuery = "expense").first()
+        assertEquals(0, prefixMatches.size)
+
+        val underscoreMatches = repository.observeFilteredTransactions(searchQuery = "_").first()
+        assertEquals(0, underscoreMatches.size)
+    }
+
+    @Test
+    fun observeFilteredTransactions_treatsWildcardsAsLiteralCharacters() = runTest {
+        repository.addTransaction(
+            TransactionEntity(
+                title = "50% Discount Shoes",
+                amountMinorUnits = 30_000L,
+                type = TransactionType.EXPENSE,
+                categoryId = "expense_shopping",
+                timestampMillis = 1_000L
+            )
+        )
+        repository.addTransaction(
+            TransactionEntity(
+                title = "Regular Lunch",
+                amountMinorUnits = 10_000L,
+                type = TransactionType.EXPENSE,
+                categoryId = "expense_food",
+                timestampMillis = 2_000L
+            )
+        )
+
+        val percentMatches = repository.observeFilteredTransactions(searchQuery = "%").first()
+        assertEquals(1, percentMatches.size)
+        assertEquals("50% Discount Shoes", percentMatches.first().title)
+    }
 }
 
 /**
@@ -208,17 +275,37 @@ private class FakeTransactionDao : TransactionDao {
     override fun observeRecent(limit: Int): Flow<List<TransactionEntity>> =
         observeAll().map { it.take(limit) }
 
-    override fun observeFiltered(type: TransactionType?, searchQuery: String): Flow<List<TransactionEntity>> =
+    override fun observeFiltered(
+        type: TransactionType?,
+        escapedQuery: String,
+        matchingCategoryIds: List<String>
+    ): Flow<List<TransactionEntity>> =
         observeAll().map { list ->
+            val literalQuery = unescapeLikeQuery(escapedQuery)
             list.filter { entity ->
                 val matchesType = type == null || entity.type == type
-                val matchesQuery = searchQuery.isEmpty() ||
-                    entity.title.contains(searchQuery, ignoreCase = true) ||
-                    entity.note.contains(searchQuery, ignoreCase = true) ||
-                    entity.categoryId.contains(searchQuery, ignoreCase = true)
+                val matchesQuery = literalQuery.isEmpty() ||
+                    entity.title.contains(literalQuery, ignoreCase = true) ||
+                    entity.note.contains(literalQuery, ignoreCase = true) ||
+                    entity.categoryId in matchingCategoryIds
                 matchesType && matchesQuery
             }
         }
+
+    private fun unescapeLikeQuery(escaped: String): String {
+        val result = StringBuilder(escaped.length)
+        var i = 0
+        while (i < escaped.length) {
+            if (escaped[i] == '\\' && i + 1 < escaped.length) {
+                result.append(escaped[i + 1])
+                i += 2
+            } else {
+                result.append(escaped[i])
+                i += 1
+            }
+        }
+        return result.toString()
+    }
 
     override fun observeTotalByType(type: TransactionType): Flow<Long> =
         items.map { list -> list.filter { it.type == type }.sumOf { it.amountMinorUnits } }

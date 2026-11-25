@@ -14,11 +14,17 @@ import androidx.room.TypeConverters
 @TypeConverters(Converters::class)
 abstract class BudgetNestDatabase : RoomDatabase() {
 
+    /**
+     * Returns the Room DAO used to query and mutate the `transactions` table.
+     */
     abstract fun transactionDao(): TransactionDao
 
     companion object {
         private const val DATABASE_NAME = "budgetnest.db"
 
+        /**
+         * Builds the persistent SQLite-backed [BudgetNestDatabase] using the application context.
+         */
         fun create(context: Context): BudgetNestDatabase {
             return Room.databaseBuilder(
                 context.applicationContext,

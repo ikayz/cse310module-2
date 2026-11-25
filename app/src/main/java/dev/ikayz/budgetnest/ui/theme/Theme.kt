@@ -58,6 +58,9 @@ private val DarkColorScheme = darkColorScheme(
     outline = OutlineDark
 )
 
+/**
+ * Applies BudgetNest's Material 3 emerald color scheme and typography to [content].
+ */
 @Composable
 fun BudgetNestTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),

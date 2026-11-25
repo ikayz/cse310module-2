@@ -23,6 +23,9 @@ data class TransactionItemUi(
     val note: String
 )
 
+/**
+ * Maps a persisted [TransactionEntity] into a formatted [TransactionItemUi] ready for Compose display.
+ */
 fun TransactionEntity.toUiModel(currencyFormatter: CurrencyFormatter): TransactionItemUi {
     val categoryName = PredefinedCategories.findById(categoryId)?.name ?: "Other"
     val signedAmount = when (type) {

@@ -24,16 +24,33 @@ class FakeTransactionDao : TransactionDao {
 
     override fun observeFiltered(
         type: TransactionType?,
-        searchQuery: String
+        escapedQuery: String,
+        matchingCategoryIds: List<String>
     ): Flow<List<TransactionEntity>> = observeAll().map { list ->
+        val literalQuery = unescapeLikeQuery(escapedQuery)
         list.filter { entity ->
             val matchesType = type == null || entity.type == type
-            val matchesQuery = searchQuery.isEmpty() ||
-                entity.title.contains(searchQuery, ignoreCase = true) ||
-                entity.note.contains(searchQuery, ignoreCase = true) ||
-                entity.categoryId.contains(searchQuery, ignoreCase = true)
+            val matchesQuery = literalQuery.isEmpty() ||
+                entity.title.contains(literalQuery, ignoreCase = true) ||
+                entity.note.contains(literalQuery, ignoreCase = true) ||
+                entity.categoryId in matchingCategoryIds
             matchesType && matchesQuery
         }
+    }
+
+    private fun unescapeLikeQuery(escaped: String): String {
+        val result = StringBuilder(escaped.length)
+        var i = 0
+        while (i < escaped.length) {
+            if (escaped[i] == '\\' && i + 1 < escaped.length) {
+                result.append(escaped[i + 1])
+                i += 2
+            } else {
+                result.append(escaped[i])
+                i += 1
+            }
+        }
+        return result.toString()
     }
 
     override fun observeTotalByType(type: TransactionType): Flow<Long> =

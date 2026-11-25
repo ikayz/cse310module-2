@@ -38,13 +38,22 @@ object PredefinedCategories {
 
     private val byId: Map<String, Category> = all.associateBy { it.id }
 
+    /**
+     * Returns all predefined categories that belong to the given [type].
+     */
     fun forType(type: TransactionType): List<Category> = when (type) {
         TransactionType.INCOME -> incomeCategories
         TransactionType.EXPENSE -> expenseCategories
     }
 
+    /**
+     * Looks up a predefined category by its stable [id], or returns `null` if unknown.
+     */
     fun findById(id: String): Category? = byId[id]
 
+    /**
+     * Returns the fallback "Other" category for the given [type].
+     */
     fun defaultFor(type: TransactionType): Category = when (type) {
         TransactionType.INCOME -> incomeCategories.last()
         TransactionType.EXPENSE -> expenseCategories.last()

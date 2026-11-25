@@ -49,6 +49,10 @@ import dev.ikayz.budgetnest.ui.theme.ExpenseRedDark
 import dev.ikayz.budgetnest.ui.theme.IncomeGreen
 import dev.ikayz.budgetnest.ui.theme.IncomeGreenDark
 
+/**
+ * Stateful entry point for the Dashboard destination that collects [DashboardViewModel.uiState]
+ * with lifecycle awareness and delegates rendering to [DashboardScreen].
+ */
 @Composable
 fun DashboardRoute(
     viewModel: DashboardViewModel,
@@ -68,6 +72,10 @@ fun DashboardRoute(
     )
 }
 
+/**
+ * Stateless Dashboard UI displaying the available balance card, income/expense summary cards,
+ * recent transactions list, and an Add action button.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardScreen(
@@ -190,6 +198,10 @@ fun DashboardScreen(
     }
 }
 
+/**
+ * Hero card displaying the formatted available balance, using error container styling when
+ * [isNegative] is true.
+ */
 @Composable
 private fun BalanceCard(
     balanceFormatted: String,
@@ -235,6 +247,9 @@ private fun BalanceCard(
     }
 }
 
+/**
+ * Compact summary card showing either total income or total expenses with a directional icon.
+ */
 @Composable
 private fun SummaryMetricCard(
     label: String,

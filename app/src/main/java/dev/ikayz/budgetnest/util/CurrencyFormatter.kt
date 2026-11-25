@@ -85,6 +85,10 @@ class CurrencyFormatter(
         }
     }
 
+    /**
+     * Creates a thread-safe per-call [DecimalFormat] configured with comma grouping and the
+     * currency's minor-unit decimal places.
+     */
     private fun createDisplayDecimalFormat(): DecimalFormat {
         val symbols = DecimalFormatSymbols(Locale.US).apply {
             groupingSeparator = ','

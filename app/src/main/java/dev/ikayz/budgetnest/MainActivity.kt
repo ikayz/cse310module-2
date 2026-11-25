@@ -8,6 +8,10 @@ import dev.ikayz.budgetnest.ui.navigation.BudgetNestApp
 import dev.ikayz.budgetnest.ui.theme.BudgetNestTheme
 
 class MainActivity : ComponentActivity() {
+    /**
+     * Enables edge-to-edge rendering, retrieves the app-wide [dev.ikayz.budgetnest.di.AppContainer],
+     * and sets the root Jetpack Compose UI.
+     */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

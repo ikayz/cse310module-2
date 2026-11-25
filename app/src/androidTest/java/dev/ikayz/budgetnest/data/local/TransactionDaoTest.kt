@@ -145,16 +145,91 @@ class TransactionDaoTest {
             )
         )
 
-        val foodOnly = dao.observeFiltered(TransactionType.EXPENSE, "shoprite").first()
+        val foodOnly = dao.observeFiltered(
+            type = TransactionType.EXPENSE,
+            escapedQuery = "shoprite",
+            matchingCategoryIds = emptyList()
+        ).first()
         assertEquals(1, foodOnly.size)
         assertEquals("Shoprite Groceries", foodOnly.first().title)
 
-        val noteMatch = dao.observeFiltered(null, "deposit").first()
+        val noteMatch = dao.observeFiltered(
+            type = null,
+            escapedQuery = "deposit",
+            matchingCategoryIds = emptyList()
+        ).first()
         assertEquals(1, noteMatch.size)
         assertEquals("Freelance Website", noteMatch.first().title)
+
+        val categoryMatch = dao.observeFiltered(
+            type = null,
+            escapedQuery = "food",
+            matchingCategoryIds = listOf("expense_food")
+        ).first()
+        assertEquals(1, categoryMatch.size)
+        assertEquals("Shoprite Groceries", categoryMatch.first().title)
 
         val recent = dao.observeRecent(1).first()
         assertEquals(1, recent.size)
         assertEquals("Freelance Website", recent.first().title)
+    }
+
+    @Test
+    fun observeFiltered_escapesLikeWildcardsAndDoesNotMatchInternalCategoryIds() = runTest {
+        dao.insert(
+            TransactionEntity(
+                title = "50% Off Jacket",
+                amountMinorUnits = 45_000L,
+                type = TransactionType.EXPENSE,
+                categoryId = "expense_shopping",
+                note = "Store_A\\Main",
+                timestampMillis = 1_000L
+            )
+        )
+        dao.insert(
+            TransactionEntity(
+                title = "Regular Groceries",
+                amountMinorUnits = 20_000L,
+                type = TransactionType.EXPENSE,
+                categoryId = "expense_food",
+                note = "Weekly market",
+                timestampMillis = 2_000L
+            )
+        )
+
+        // Escaped '%' only matches the literal '%' title, not all rows
+        val percentMatches = dao.observeFiltered(
+            type = null,
+            escapedQuery = "\\%",
+            matchingCategoryIds = emptyList()
+        ).first()
+        assertEquals(1, percentMatches.size)
+        assertEquals("50% Off Jacket", percentMatches.first().title)
+
+        // Escaped '_' only matches the literal '_' in note, not categoryId underscores
+        val underscoreMatches = dao.observeFiltered(
+            type = null,
+            escapedQuery = "\\_",
+            matchingCategoryIds = emptyList()
+        ).first()
+        assertEquals(1, underscoreMatches.size)
+        assertEquals("50% Off Jacket", underscoreMatches.first().title)
+
+        // Escaped '\' matches literal backslash in note
+        val backslashMatches = dao.observeFiltered(
+            type = null,
+            escapedQuery = "\\\\",
+            matchingCategoryIds = emptyList()
+        ).first()
+        assertEquals(1, backslashMatches.size)
+        assertEquals("50% Off Jacket", backslashMatches.first().title)
+
+        // Searching "expense" without matchingCategoryIds returns 0 rows (no categoryId prefix leak)
+        val prefixMatches = dao.observeFiltered(
+            type = null,
+            escapedQuery = "expense",
+            matchingCategoryIds = emptyList()
+        ).first()
+        assertEquals(0, prefixMatches.size)
     }
 }

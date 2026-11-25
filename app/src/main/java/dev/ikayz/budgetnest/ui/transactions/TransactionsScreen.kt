@@ -46,6 +46,10 @@ import dev.ikayz.budgetnest.ui.model.TransactionItemUi
 import dev.ikayz.budgetnest.ui.theme.BudgetNestTheme
 import kotlinx.coroutines.launch
 
+/**
+ * Stateful entry point for the Transaction History destination that collects
+ * [TransactionsViewModel.uiState] and coordinates delete-with-Undo snackbar actions.
+ */
 @Composable
 fun TransactionsRoute(
     viewModel: TransactionsViewModel,
@@ -82,6 +86,10 @@ fun TransactionsRoute(
     )
 }
 
+/**
+ * Stateless Transaction History UI providing search, type filter chips, transaction cards with
+ * edit/delete actions, empty states, and an Undo snackbar host.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TransactionsScreen(

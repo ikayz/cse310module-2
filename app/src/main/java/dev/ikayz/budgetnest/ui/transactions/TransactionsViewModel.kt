@@ -23,6 +23,9 @@ enum class TransactionFilter(val label: String) {
     INCOME("Income"),
     EXPENSE("Expenses");
 
+    /**
+     * Maps this UI filter option to a Room [TransactionType], or `null` when showing all types.
+     */
     fun toTransactionType(): TransactionType? = when (this) {
         ALL -> null
         INCOME -> TransactionType.INCOME
@@ -71,14 +74,23 @@ class TransactionsViewModel(
         initialValue = TransactionsUiState()
     )
 
+    /**
+     * Updates the active search text, triggering a fresh filtered Room query.
+     */
     fun onSearchQueryChange(query: String) {
         searchQuery.value = query
     }
 
+    /**
+     * Switches the active transaction type filter (`All`, `Income`, or `Expenses`).
+     */
     fun onFilterSelected(filter: TransactionFilter) {
         selectedFilter.value = filter
     }
 
+    /**
+     * Deletes the transaction matching [id] while caching a copy in memory to support Undo.
+     */
     fun deleteTransaction(id: Long) {
         viewModelScope.launch {
             val existing = repository.getTransactionById(id) ?: return@launch
@@ -87,6 +99,9 @@ class TransactionsViewModel(
         }
     }
 
+    /**
+     * Restores the most recently deleted transaction if one is cached, then clears the undo cache.
+     */
     fun undoLastDelete() {
         val deleted = lastDeletedTransaction ?: return
         lastDeletedTransaction = null
