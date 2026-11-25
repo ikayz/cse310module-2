@@ -2,7 +2,7 @@
 
 As a software engineer, I built this native Android rebuild of **BudgetNest** to deepen my practical mastery of modern Android development—specifically declarative UI design with Jetpack Compose and Material 3, reactive local persistence with Room and Kotlin Flows, clean MVVM state management with `StateFlow`, manual dependency injection, and disciplined automated testing.
 
-**BudgetNest** is an offline-first personal finance management application for Android (`dev.ikayz.budgetnest`) designed to help users record income and expenses in Zambian Kwacha (ZMW), inspect their transaction history, and monitor their available balance in real time.
+**BudgetNest** is an offline-first personal finance management application for Android designed to help users record income and expenses in Zambian Kwacha (ZMW), inspect their transaction history, and monitor their available balance in real time.
 
 ### How to Use the App
 1. **Dashboard:** Open the app to view your **Available Balance**, **Total Income**, **Total Expenses**, and the 5 most recent transactions. Tap **Add** (the floating action button) to record a new entry, tap **View all** to open the full history, or tap any recent transaction to edit it.
@@ -40,3 +40,4 @@ My purpose in rebuilding BudgetNest from scratch was to create a fast, reliable,
 * Support selectable multi-currency formatting in app settings (building on `CurrencyConfig` and `CurrencyFormatter`).
 * Add monthly budget limits, spending summaries/charts, and recurring transactions.
 * Introduce optional cloud synchronization and user authentication in a future release.
+* Add Cloud Sync with Firebase
