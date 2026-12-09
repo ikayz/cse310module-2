@@ -51,6 +51,8 @@ class TransactionEntryViewModel(
     )
     val uiState: StateFlow<TransactionEntryUiState> = _uiState.asStateFlow()
 
+    private var existingCloudId: String? = null
+
     init {
         if (transactionId != null) {
             loadExistingTransaction(transactionId)
@@ -64,6 +66,7 @@ class TransactionEntryViewModel(
         viewModelScope.launch {
             val entity = repository.getTransactionById(id)
             if (entity != null) {
+                existingCloudId = entity.cloudId
                 val categories = PredefinedCategories.forType(entity.type)
                 val validCategoryId = categories.find { it.id == entity.categoryId }?.id
                     ?: PredefinedCategories.defaultFor(entity.type).id
@@ -190,7 +193,8 @@ class TransactionEntryViewModel(
                 type = current.type,
                 categoryId = current.selectedCategoryId,
                 note = current.note.trim(),
-                timestampMillis = current.timestampMillis
+                timestampMillis = current.timestampMillis,
+                cloudId = existingCloudId ?: java.util.UUID.randomUUID().toString()
             )
 
             if (transactionId != null && current.isEditMode) {

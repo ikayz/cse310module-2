@@ -9,12 +9,19 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -24,13 +31,17 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import dev.ikayz.budgetnest.data.remote.AuthUser
 import dev.ikayz.budgetnest.di.AppContainer
+import dev.ikayz.budgetnest.ui.auth.AuthRoute
+import dev.ikayz.budgetnest.ui.auth.AuthViewModel
 import dev.ikayz.budgetnest.ui.dashboard.DashboardRoute
 import dev.ikayz.budgetnest.ui.dashboard.DashboardViewModel
 import dev.ikayz.budgetnest.ui.entry.TransactionEntryRoute
 import dev.ikayz.budgetnest.ui.entry.TransactionEntryViewModel
 import dev.ikayz.budgetnest.ui.transactions.TransactionsRoute
 import dev.ikayz.budgetnest.ui.transactions.TransactionsViewModel
+import kotlinx.coroutines.launch
 
 private object Routes {
     const val DASHBOARD = "dashboard"
@@ -55,22 +66,74 @@ private enum class TopLevelDestination(
 }
 
 /**
- * Root Compose container that hosts the bottom [NavigationBar] and single-activity [NavHost]
- * connecting Dashboard, Transaction History, and Add/Edit Transaction screens.
+ * Root Compose container that gates access behind Firebase Authentication, starts real-time
+ * Cloud Firestore synchronization for the signed-in user, and hosts the bottom [NavigationBar]
+ * and single-activity [NavHost].
  */
 @Composable
 fun BudgetNestApp(
     appContainer: AppContainer,
     modifier: Modifier = Modifier
 ) {
+    val currentUser by appContainer.authRepository.currentUser
+        .collectAsStateWithLifecycle(initialValue = null)
+
+    if (currentUser == null) {
+        val authViewModel: AuthViewModel = viewModel(
+            factory = appContainer.authViewModelFactory()
+        )
+        AuthRoute(
+            viewModel = authViewModel,
+            modifier = modifier
+        )
+    } else {
+        AuthenticatedBudgetNestShell(
+            user = currentUser!!,
+            appContainer = appContainer,
+            modifier = modifier
+        )
+    }
+}
+
+/**
+ * Main authenticated application shell managing real-time Firestore sync, cloud-change
+ * notifications, sign-out cleanup, and navigation between Dashboard, History, and Entry screens.
+ */
+@Composable
+private fun AuthenticatedBudgetNestShell(
+    user: AuthUser,
+    appContainer: AppContainer,
+    modifier: Modifier = Modifier
+) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
+    val cloudSnackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+
+    LaunchedEffect(user.uid) {
+        appContainer.transactionRepository.startCloudSync(
+            scope = this,
+            uid = user.uid,
+            email = user.email
+        )
+    }
+
+    LaunchedEffect(user.uid) {
+        appContainer.transactionRepository.cloudChangeNotifications.collect { message ->
+            cloudSnackbarHostState.currentSnackbarData?.dismiss()
+            cloudSnackbarHostState.showSnackbar(
+                message = message,
+                duration = SnackbarDuration.Short
+            )
+        }
+    }
 
     val showBottomBar = currentRoute == Routes.DASHBOARD || currentRoute == Routes.TRANSACTIONS
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        snackbarHost = { SnackbarHost(hostState = cloudSnackbarHostState) },
         bottomBar = {
             if (showBottomBar) {
                 NavigationBar {
@@ -112,6 +175,13 @@ fun BudgetNestApp(
                 )
                 DashboardRoute(
                     viewModel = viewModel,
+                    userEmail = user.email,
+                    onSignOutClick = {
+                        coroutineScope.launch {
+                            appContainer.transactionRepository.stopCloudSyncAndClearLocal()
+                            appContainer.authRepository.signOut()
+                        }
+                    },
                     onAddTransactionClick = {
                         navController.navigateSingleTopIfResumed(Routes.ENTRY_ADD)
                     },

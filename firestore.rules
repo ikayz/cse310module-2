@@ -1,0 +1,152 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — BudgetNest Android App
+// ===============================================================
+//
+// This security rules file assumes the following data structures:
+//
+// 1. Collection: users
+//    Document ID: {userId} (matches Firebase Auth UID)
+//    Access: Owner-only read, create, update; delete denied (prevents orphaned subcollections).
+//    Fields (all required; no extraneous fields permitted):
+//      - email: string (required, length 0..254, valid email format when non-empty) - User's email address (PII)
+//      - currencyCode: string (required, exact length 3, uppercase ISO 4217 e.g. "ZMW") - Preferred currency code
+//      - updatedAtMillis: int (required, > 0) - Last update timestamp in epoch milliseconds
+//
+// 2. Subcollection: users/{userId}/transactions
+//    Document ID: {transactionId}
+//    Access: Owner-only read (get, list), create, update, delete.
+//    Note: Parent user document existence is not required on transaction writes
+//          to support offline-first Android sync where transactions may sync
+//          before or concurrently with the user profile document.
+//    Fields (all required; no extraneous fields permitted):
+//      - title: string (required, length 1..120) - Transaction title/description
+//      - amountMinorUnits: int (required, 1..99999999999999) - Amount in minor currency units (e.g. ngwee/cents)
+//      - type: string (required, enum: 'INCOME' | 'EXPENSE') - Transaction direction
+//      - categoryId: string (required, length 1..64) - Category identifier
+//      - note: string (required, length 0..500) - Optional free-text note (empty string when unset)
+//      - timestampMillis: int (required, > 0) - Transaction date/time in epoch milliseconds
+//      - updatedAtMillis: int (required, > 0) - Last update timestamp in epoch milliseconds
+//
+// 3. All other paths: Default deny-all.
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request is from an authenticated user
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the path scoped by userId
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Validate that the incoming document contains all required fields
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the incoming document contains only allowed fields (strict schema)
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate that a string field is within [minLen, maxLen]
+    function isValidString(val, minLen, maxLen) {
+      return val is string &&
+             val.size() >= minLen &&
+             val.size() <= maxLen;
+    }
+
+    // Validate email format (RFC-style standard pattern)
+    function isValidEmail(email) {
+      return email is string &&
+             email.size() <= 254 &&
+             (email.size() == 0 ||
+              email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"));
+    }
+
+    // Validate 3-letter uppercase ISO 4217 currency code (e.g., "ZMW", "USD")
+    function isValidCurrencyCode(code) {
+      return code is string &&
+             code.size() == 3 &&
+             code.matches("^[A-Z]{3}$");
+    }
+
+    // Validate a positive 64-bit integer
+    function isPositiveInt(val) {
+      return val is int && val > 0;
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update rules)
+    // ===============================================================
+
+    function isValidUserProfile(data) {
+      let allowedFields = ['email', 'currencyCode', 'updatedAtMillis'];
+      return hasOnlyAllowedFields(allowedFields) &&
+             hasRequiredFields(allowedFields) &&
+             isValidEmail(data.email) &&
+             isValidCurrencyCode(data.currencyCode) &&
+             isPositiveInt(data.updatedAtMillis);
+    }
+
+    function isValidTransaction(data) {
+      let allowedFields = [
+        'title',
+        'amountMinorUnits',
+        'type',
+        'categoryId',
+        'note',
+        'timestampMillis',
+        'updatedAtMillis'
+      ];
+      return hasOnlyAllowedFields(allowedFields) &&
+             hasRequiredFields(allowedFields) &&
+             isValidString(data.title, 1, 120) &&
+             data.amountMinorUnits is int &&
+             data.amountMinorUnits > 0 &&
+             data.amountMinorUnits <= 99999999999999 &&
+             data.type is string &&
+             data.type in ['INCOME', 'EXPENSE'] &&
+             isValidString(data.categoryId, 1, 64) &&
+             isValidString(data.note, 0, 500) &&
+             isPositiveInt(data.timestampMillis) &&
+             isPositiveInt(data.updatedAtMillis);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // User profile documents (contains PII — strictly owner-only)
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUserProfile(request.resource.data);
+      allow update: if isOwner(userId) && isValidUserProfile(request.resource.data);
+      allow delete: if false;
+
+      // Personal finance transactions subcollection (strictly owner-only)
+      match /transactions/{transactionId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidTransaction(request.resource.data);
+        allow update: if isOwner(userId) && isValidTransaction(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    // Default deny-all for every other path in the database
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

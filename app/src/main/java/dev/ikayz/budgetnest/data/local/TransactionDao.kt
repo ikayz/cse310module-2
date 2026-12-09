@@ -89,4 +89,28 @@ interface TransactionDao {
      */
     @Query("DELETE FROM transactions WHERE id = :id")
     suspend fun deleteById(id: Long)
+
+    /**
+     * Looks up a local transaction by its Firestore document [cloudId], or returns `null`.
+     */
+    @Query("SELECT * FROM transactions WHERE cloudId = :cloudId LIMIT 1")
+    suspend fun getByCloudId(cloudId: String): TransactionEntity?
+
+    /**
+     * Deletes the local transaction matching Firestore document [cloudId].
+     */
+    @Query("DELETE FROM transactions WHERE cloudId = :cloudId")
+    suspend fun deleteByCloudId(cloudId: String)
+
+    /**
+     * Returns a one-shot snapshot of all local transactions for initial cloud synchronization.
+     */
+    @Query("SELECT * FROM transactions")
+    suspend fun getAllOnce(): List<TransactionEntity>
+
+    /**
+     * Removes all cached local transactions (used when signing out so accounts remain isolated).
+     */
+    @Query("DELETE FROM transactions")
+    suspend fun clearAll()
 }

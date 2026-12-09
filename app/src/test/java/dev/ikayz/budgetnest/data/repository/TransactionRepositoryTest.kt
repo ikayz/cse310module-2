@@ -334,4 +334,17 @@ private class FakeTransactionDao : TransactionDao {
     override suspend fun deleteById(id: Long) {
         items.value = items.value.filterNot { it.id == id }
     }
+
+    override suspend fun getByCloudId(cloudId: String): TransactionEntity? =
+        items.value.find { it.cloudId == cloudId }
+
+    override suspend fun deleteByCloudId(cloudId: String) {
+        items.value = items.value.filterNot { it.cloudId == cloudId }
+    }
+
+    override suspend fun getAllOnce(): List<TransactionEntity> = items.value
+
+    override suspend fun clearAll() {
+        items.value = emptyList()
+    }
 }

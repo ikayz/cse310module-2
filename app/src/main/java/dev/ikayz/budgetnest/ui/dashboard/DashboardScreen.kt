@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDownward
@@ -24,6 +25,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -59,6 +61,8 @@ fun DashboardRoute(
     onAddTransactionClick: () -> Unit,
     onViewAllTransactionsClick: () -> Unit,
     onTransactionClick: (Long) -> Unit,
+    userEmail: String? = null,
+    onSignOutClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -68,6 +72,8 @@ fun DashboardRoute(
         onAddTransactionClick = onAddTransactionClick,
         onViewAllTransactionsClick = onViewAllTransactionsClick,
         onTransactionClick = onTransactionClick,
+        userEmail = userEmail,
+        onSignOutClick = onSignOutClick,
         modifier = modifier
     )
 }
@@ -83,6 +89,8 @@ fun DashboardScreen(
     onAddTransactionClick: () -> Unit,
     onViewAllTransactionsClick: () -> Unit,
     onTransactionClick: (Long) -> Unit,
+    userEmail: String? = null,
+    onSignOutClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val isDark = isSystemInDarkTheme()
@@ -94,10 +102,29 @@ fun DashboardScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        text = "BudgetNest",
-                        fontWeight = FontWeight.Bold
-                    )
+                    Column {
+                        Text(
+                            text = "BudgetNest",
+                            fontWeight = FontWeight.Bold
+                        )
+                        if (!userEmail.isNullOrBlank()) {
+                            Text(
+                                text = "Synced • $userEmail",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                },
+                actions = {
+                    if (onSignOutClick != null) {
+                        IconButton(onClick = onSignOutClick) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.Logout,
+                                contentDescription = "Sign out"
+                            )
+                        }
+                    }
                 }
             )
         },
