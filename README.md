@@ -4,18 +4,20 @@ As a software engineer, I built this native Android rebuild of **BudgetNest** ac
 
 **BudgetNest** is a personal finance management application for Android (`dev.ikayz.budgetnest`) designed to help users record income and expenses in Zambian Kwacha (ZMW), inspect their transaction history, monitor their available balance in real time, and securely sync their data to the cloud.
 
-### Stage 1 — Offline-First Native Android Foundation (Initial Build)
-The initial version focused on declarative UI design with Jetpack Compose and Material 3, exact integer-based (`Long` ngwee) financial math, clean MVVM state management with `StateFlow`, manual dependency injection, and local SQLite persistence with Room and Kotlin Flows.
+### Module 2 — Offline-First Native Android Foundation
+Module 2 established the core native Android architecture using Jetpack Compose and Material 3, exact integer-based (`Long` ngwee) financial math, clean MVVM state management with `StateFlow`, manual dependency injection, and local SQLite persistence with Room and Kotlin Flows.
 
-- [Software Demo Video (Initial Offline-First Release)](https://youtu.be/OHASRnFY1rA)
+- [Software Demo Video (Module 2 — Offline-First Android App)](https://youtu.be/OHASRnFY1rA)
 
-### Stage 2 — Cloud Database, Authentication & Real-Time Sync Extension
-Building directly on top of the Stage 1 Room foundation, this extension integrates **Firebase Cloud Firestore** and **Firebase Authentication** without replacing Room or breaking offline support:
+### Module 3 — Cloud Database, Authentication & Real-Time Sync (Extends Module 2)
+Module 3 directly extends the Module 2 Room foundation by integrating **Firebase Cloud Firestore** and **Firebase Authentication** without replacing Room or breaking offline support:
 
 - **Cloud Database & Related Collections:** Stores user profile metadata in `users/{uid}` and personal transactions in the related subcollection `users/{uid}/transactions/{cloudId}`, protected by strict owner-only [firestore.rules](firestore.rules).
 - **Full Cloud CRUD + Non-Destructive Room Migration (`v1 -> v2`):** Inserts, updates, deletes, and queries persist locally in Room first (using a unique `cloudId` UUID added via `MIGRATION_1_2`) and synchronize automatically with Cloud Firestore.
 - **User Authentication:** Adds an Email/Password Sign In and Create Account flow (`AuthScreen` + `AuthViewModel`) backed by Firebase Auth, with account isolation and clean local cache clearing on sign-out.
 - **Real-Time Cloud Change Notifications:** Uses Firestore's `addSnapshotListener` to pull remote cloud inserts, edits, and deletions directly into Room in real time and surface live `"Cloud update: ..."` snackbar notifications in the app.
+
+- [Software Demo Video (Module 3 — Cloud Database & Sync Extension)](https://youtu.be/g1Kn68QY0kg)
 
 ### How to Use the App
 1. **Sign In / Create Account:** Launch BudgetNest and sign in with an existing account or create a new one using your email and password (6+ characters).
